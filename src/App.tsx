@@ -3068,8 +3068,9 @@ export default function App() {
   useEffect(() => {
     try {
       const bg = isDark ? '#12161F' : '#F7F6F2';
+      const scheme = isDark ? 'dark' : 'light';
       document.documentElement.style.backgroundColor = bg;
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      document.documentElement.style.colorScheme = scheme;
       document.body.style.backgroundColor = bg;
       if (isDark) {
         document.documentElement.classList.add('dark');
@@ -3078,6 +3079,8 @@ export default function App() {
       }
       const themeMeta = document.querySelector('meta[name="theme-color"]');
       if (themeMeta) themeMeta.setAttribute('content', bg);
+      const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+      if (schemeMeta) schemeMeta.setAttribute('content', scheme);
       const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
       if (statusMeta) statusMeta.setAttribute('content', 'black-translucent');
     } catch {}
