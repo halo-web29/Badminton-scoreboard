@@ -2,11 +2,33 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Badminton Scoreboard</title>
-    <meta name="description" content="BWF-compliant badminton scoreboard with doubles court positioning, server/receiver tracking, custom color themes, and match history." />
+    <meta
+      name="description"
+      content="BWF-compliant badminton scoreboard with doubles court positioning, server/receiver tracking, custom color themes, and offline standalone app support."
+    />
+
+    <!-- Standalone PWA & Mobile App Chrome -->
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#F7F6F2" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Scoreboard" />
+    <meta name="application-name" content="Scoreboard" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+    <!-- Open Graph -->
     <meta property="og:title" content="Badminton Scoreboard" />
-    <meta property="og:description" content="BWF-compliant badminton scoreboard with doubles court positioning, server/receiver tracking, custom color themes, and match history." />
+    <meta
+      property="og:description"
+      content="BWF-compliant badminton scoreboard with doubles court positioning, server/receiver tracking, custom color themes, and offline support."
+    />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
@@ -15,4 +37,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

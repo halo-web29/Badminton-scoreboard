@@ -36,6 +36,7 @@ export interface MatchState {
   initialReceiver: number;
   winner: number;
   sidesSwitched: boolean;
+  courtFlipped?: boolean; // Visual left/right swap state (synced with court end changes)
   groupTags: string[];
   isDraft?: boolean;
 }

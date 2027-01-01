@@ -1,4 +1,4 @@
-import { CourtSide, GameMode } from './types';
+import { CourtSide, GameMode, MatchFormat } from './types';
 
 export const winIdx = (a: number, b: number, ws: number, p2: boolean): number => {
   if (a >= 30) return 0;
@@ -14,6 +14,56 @@ export const winIdx = (a: number, b: number, ws: number, p2: boolean): number =>
 };
 
 export const getCourtForScore = (score: number): CourtSide => (score % 2 === 0 ? 'R' : 'L');
+
+export interface PointStatus {
+  kind: 'match-point' | 'game-point' | 'deuce';
+  side?: number; // 0 for Team A, 1 for Team B (undefined for deuce)
+  label: string;
+}
+
+export function getPointStatus(
+  scoreA: number,
+  scoreB: number,
+  gamesWonA: number,
+  gamesWonB: number,
+  winScore: number,
+  plus2: boolean,
+  format: MatchFormat,
+): PointStatus | null {
+  if (winIdx(scoreA, scoreB, winScore, plus2) >= 0) return null;
+
+  const aWinsNext = winIdx(Math.min(30, scoreA + 1), scoreB, winScore, plus2) === 0;
+  const bWinsNext = winIdx(scoreA, Math.min(30, scoreB + 1), winScore, plus2) === 1;
+
+  if (aWinsNext && bWinsNext) {
+    // 29-29 sudden death or non-+2 tied at winScore-1
+    return { kind: 'deuce', label: scoreA === 29 && scoreB === 29 ? 'SUDDEN DEATH' : 'DECIDING PT' };
+  }
+
+  if (aWinsNext) {
+    const isMatchPt = format === 'Single Game' || gamesWonA + 1 >= 2;
+    return {
+      kind: isMatchPt ? 'match-point' : 'game-point',
+      side: 0,
+      label: isMatchPt ? 'MATCH POINT' : 'GAME POINT',
+    };
+  }
+
+  if (bWinsNext) {
+    const isMatchPt = format === 'Single Game' || gamesWonB + 1 >= 2;
+    return {
+      kind: isMatchPt ? 'match-point' : 'game-point',
+      side: 1,
+      label: isMatchPt ? 'MATCH POINT' : 'GAME POINT',
+    };
+  }
+
+  if (plus2 && scoreA >= winScore - 1 && scoreA === scoreB) {
+    return { kind: 'deuce', label: 'DEUCE' };
+  }
+
+  return null;
+}
 
 export interface NextRallyResult {
   nextServingSide: number;
@@ -58,9 +108,6 @@ export function calcNextRallyState(
 
   if (scoringSide === prevServingSide) {
     // Case A: Serving side won the rally! (BWF Law 11.3.1)
-    // The serving side scores a point. The server serves again from the alternate service court.
-    // The players of the serving side change service courts (swap courts).
-    // The receiving side players remain in their same service courts (Law 11.1.5).
     const p1 = scoringSide === 0 ? 0 : 2;
     const p2 = scoringSide === 0 ? 1 : 3;
     const temp = nextCourtPositions[p1];
@@ -68,28 +115,22 @@ export function calcNextRallyState(
     nextCourtPositions[p2] = temp;
 
     nextServingSide = scoringSide;
-    // Same server continues:
     nextServer = prevServer;
     const serverCourt = nextCourtPositions[nextServer];
 
-    // Receiver is the player in the diagonally opposite service court (matching court letter R or L):
     const oppP1 = scoringSide === 0 ? 2 : 0;
     const oppP2 = scoringSide === 0 ? 3 : 1;
     nextReceiver = nextCourtPositions[oppP1] === serverCourt ? oppP1 : oppP2;
   } else {
     // Case B: Receiving side won the rally (Service Over / Side-out)! (BWF Law 11.3.2)
-    // The receiving side scores a point and becomes the new serving side.
-    // Law 11.1.5: Neither side changes their service courts!
     nextServingSide = scoringSide;
     const newServingScore = scoringSide === 0 ? scoreA : scoreB;
     const neededCourt = getCourtForScore(newServingScore);
 
-    // Whichever player of the new serving side is in neededCourt becomes the server:
     const newP1 = nextServingSide === 0 ? 0 : 2;
     const newP2 = nextServingSide === 0 ? 1 : 3;
     nextServer = nextCourtPositions[newP1] === neededCourt ? newP1 : newP2;
 
-    // Receiver is diagonally opposite (in neededCourt on the opponent side):
     const oppP1 = nextServingSide === 0 ? 2 : 0;
     const oppP2 = nextServingSide === 0 ? 3 : 1;
     nextReceiver = nextCourtPositions[oppP1] === neededCourt ? oppP1 : oppP2;
@@ -116,8 +157,6 @@ export function initializeDoublesCourts(
   const srvPartner = srvPlayer === 0 ? 1 : srvPlayer === 1 ? 0 : srvPlayer === 2 ? 3 : 2;
   const recvPartner = recvPlayer === 0 ? 1 : recvPlayer === 1 ? 0 : recvPlayer === 2 ? 3 : 2;
 
-  // At 0-0: server is in Right court ('R'), partner in Left court ('L')
-  // Receiver is diagonally opposite in Right court ('R'), partner in Left court ('L')
   const courtPositions: Record<number, CourtSide> = {
     [srvPlayer]: 'R',
     [srvPartner]: 'L',
