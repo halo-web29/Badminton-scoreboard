@@ -3077,8 +3077,13 @@ export default function App() {
       } else {
         document.documentElement.classList.remove('dark');
       }
-      const themeMeta = document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.setAttribute('content', bg);
+      // Replace <meta name="theme-color"> node so Android Chrome WebAPK always repaints the top bar
+      document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
+      const themeMeta = document.createElement('meta');
+      themeMeta.name = 'theme-color';
+      themeMeta.content = bg;
+      document.head.appendChild(themeMeta);
+
       const schemeMeta = document.querySelector('meta[name="color-scheme"]');
       if (schemeMeta) schemeMeta.setAttribute('content', scheme);
       const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');

@@ -11,8 +11,8 @@
 
     <!-- Standalone PWA & Mobile App Chrome -->
     <link rel="manifest" href="./manifest.webmanifest" />
-    <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#12161F" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F7F6F2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -28,8 +28,11 @@
           document.documentElement.style.backgroundColor = bg;
           document.documentElement.style.colorScheme = scheme;
           if (isDark) document.documentElement.classList.add('dark');
-          var tm = document.querySelector('meta[name="theme-color"]');
-          if (tm) tm.setAttribute('content', bg);
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (el) { el.remove(); });
+          var tm = document.createElement('meta');
+          tm.name = 'theme-color';
+          tm.content = bg;
+          document.head.appendChild(tm);
           var cs = document.querySelector('meta[name="color-scheme"]');
           if (cs) cs.setAttribute('content', scheme);
         } catch (e) {}
