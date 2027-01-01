@@ -30,7 +30,7 @@ export function buildShareText(match: MatchState): string {
   return lines.join('\n');
 }
 
-export async function shareMatchText(match: MatchState): Promise<'shared' | 'copied'> {
+export async function shareMatchText(match: MatchState): Promise<'shared' | 'copied' | 'manual'> {
   const text = buildShareText(match);
 
   if (typeof navigator !== 'undefined' && navigator.share) {
@@ -49,20 +49,15 @@ export async function shareMatchText(match: MatchState): Promise<'shared' | 'cop
   }
 
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return 'copied';
+    try {
+      await navigator.clipboard.writeText(text);
+      return 'copied';
+    } catch {
+      // Fall through to manual select & copy UI
+    }
   }
 
-  // Legacy textarea fallback
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand('copy');
-  document.body.removeChild(ta);
-  return 'copied';
+  return 'manual';
 }
 
 function drawRoundedRect(

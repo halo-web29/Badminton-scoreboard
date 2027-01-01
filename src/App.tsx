@@ -23,7 +23,7 @@ import { ColorTheme, GameMode, MatchFormat, MatchState, MatchGroup, CourtSide } 
 import { getBaseColors, getThemeConfig } from './theme';
 import { winIdx, getCourtForScore, calcNextRallyState, initializeDoublesCourts, getPointStatus } from './bwfLogic';
 import { playTone, useWakeLock } from './utils/feedback';
-import { shareMatchText, shareOrSaveMatchPng, getDisplayTeamNames } from './utils/shareResult';
+import { buildShareText, shareMatchText, shareOrSaveMatchPng, getDisplayTeamNames } from './utils/shareResult';
 import { InstallPrompt } from './components/InstallPrompt';
 import { ThemeContext, useThemeContext, S, Btn, Card, Input, Toggle, SecTitle, PillBtn } from './components/ui';
 
@@ -2086,6 +2086,7 @@ function Complete({
   );
   const [textStatus, setTextStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
   const [pngStatus, setPngStatus] = useState<'idle' | 'busy' | 'saved' | 'shared'>('idle');
+  const [manualCopyText, setManualCopyText] = useState<string | null>(null);
 
   const [t1Name, t2Name] = getDisplayTeamNames(match);
   const winnerName = match.winner === 0 ? t1Name : t2Name;
@@ -2115,9 +2116,16 @@ function Complete({
   const handleShareText = async () => {
     try {
       const res = await shareMatchText(match);
+      if (res === 'manual') {
+        setManualCopyText(buildShareText(match));
+        return;
+      }
+      setManualCopyText(null);
       setTextStatus(res);
       window.setTimeout(() => setTextStatus('idle'), 2200);
-    } catch {}
+    } catch {
+      setManualCopyText(buildShareText(match));
+    }
   };
 
   const handleSharePng = async () => {
@@ -2279,6 +2287,61 @@ function Complete({
           </span>
         </button>
       </div>
+
+      {/* Fallback manual Select & Copy box (only shown if Share/Clipboard APIs are unavailable) */}
+      {manualCopyText && (
+        <Card
+          className="badge-fade"
+          style={{
+            marginBottom: '16px',
+            padding: '12px 14px',
+            textAlign: 'left',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 700, color: C_BASE.sub }}>
+              Select &amp; copy result
+            </span>
+            <button
+              type="button"
+              onClick={() => setManualCopyText(null)}
+              aria-label="Close copy box"
+              style={{
+                background: 'none',
+                border: 'none',
+                color: C_BASE.sub,
+                cursor: 'pointer',
+                display: 'flex',
+                padding: '2px',
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <textarea
+            id="manual-copy-textarea"
+            readOnly
+            value={manualCopyText}
+            rows={5}
+            onFocus={(e) => e.currentTarget.select()}
+            autoFocus
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              borderRadius: '12px',
+              border: `1.5px solid ${C_BASE.softBorder}`,
+              background: C_BASE.inputBg,
+              color: C_BASE.text,
+              fontSize: '13px',
+              lineHeight: 1.45,
+              fontFamily: 'inherit',
+              resize: 'none',
+              outline: 'none',
+              boxSizing: 'border-box',
+            }}
+          />
+        </Card>
+      )}
 
       {/* Save to Group */}
       <Card style={{ marginBottom: '16px', textAlign: 'left' }}>
