@@ -33,7 +33,8 @@ const SAVED_PLAYERS_KEY = 'scoreboard_saved_players';
 const SOUND_ENABLED_KEY = 'scoreboard_sound_enabled';
 
 const csvE = (v: unknown) => {
-  const s = String(v == null ? '' : v);
+  const raw = String(v == null ? '' : v);
+  const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return /[,"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 
@@ -979,11 +980,6 @@ function Play({
   const [showSwitch, setShowSwitch] = useState(false);
   const [switchNote, setSwitchNote] = useState<string | null>(null);
   const [popAnim, setPopAnim] = useState<{ side: number; seq: number } | null>(null);
-  const [isPortrait, setIsPortrait] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.innerHeight > window.innerWidth;
-  });
-  const [showOrientationBanner, setShowOrientationBanner] = useState(true);
 
   // Keep phone screen awake while playing
   useWakeLock(true);
@@ -1038,18 +1034,6 @@ function Play({
 
     return () => cleanups.forEach((fn) => fn());
   }, [isCourtFlipped]);
-
-  useEffect(() => {
-    const handleOrientation = () => {
-      setIsPortrait(window.innerHeight > window.innerWidth);
-    };
-    window.addEventListener('resize', handleOrientation);
-    window.addEventListener('orientationchange', handleOrientation);
-    return () => {
-      window.removeEventListener('resize', handleOrientation);
-      window.removeEventListener('orientationchange', handleOrientation);
-    };
-  }, []);
 
   const [nextGameModal, setNextGameModal] = useState<{
     show: boolean;
@@ -1596,13 +1580,14 @@ function Play({
     <div
       className="screen-enter"
       style={{
-        height: '100dvh',
-        maxHeight: '100dvh',
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        height: '100%',
         background: C_BASE.bg,
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
-        position: 'relative',
       }}
     >
       {/* Top Match Navigation Bar (clean, compact, safe-area aware) */}
@@ -1762,48 +1747,6 @@ function Play({
           </button>
         </div>
       </div>
-
-      {/* Subtle Non-blocking Portrait Tip Bar (inline, never overlaps score cards) */}
-      {showOrientationBanner && isPortrait && (
-        <div
-          id="orientation-banner"
-          style={{
-            background: isDark ? 'rgba(255, 255, 255, 0.06)' : C_BASE.softBg,
-            color: C_BASE.sub,
-            padding: '5px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            fontSize: '11.5px',
-            fontWeight: 600,
-            borderBottom: `1px solid ${C_BASE.border}`,
-            flexShrink: 0,
-          }}
-        >
-          <span>Rotate horizontal for best court view</span>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowOrientationBanner(false);
-            }}
-            aria-label="Dismiss tip"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: C_BASE.sub,
-              cursor: 'pointer',
-              padding: '0 4px',
-              fontSize: '14px',
-              lineHeight: 1,
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            ×
-          </button>
-        </div>
-      )}
 
       {/* Subtle Non-blocking Side Switch Toast */}
       {switchNote && (
@@ -3063,6 +3006,7 @@ export default function App() {
     try {
       const bg = isDark ? '#12161F' : '#F7F6F2';
       document.documentElement.style.backgroundColor = bg;
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
       document.body.style.backgroundColor = bg;
       if (isDark) {
         document.documentElement.classList.add('dark');
@@ -3072,7 +3016,7 @@ export default function App() {
       const themeMeta = document.querySelector('meta[name="theme-color"]');
       if (themeMeta) themeMeta.setAttribute('content', bg);
       const statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-      if (statusMeta) statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
+      if (statusMeta) statusMeta.setAttribute('content', 'black-translucent');
     } catch {}
   }, [isDark]);
 
@@ -3251,7 +3195,7 @@ export default function App() {
       <div
         id="app-root-container"
         style={{
-          minHeight: '100dvh',
+          minHeight: '100%',
           background: cBase.bg,
           fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif',
           color: cBase.text,

@@ -14,10 +14,23 @@
     <meta name="theme-color" content="#F7F6F2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Scoreboard" />
     <meta name="application-name" content="Scoreboard" />
     <meta name="format-detection" content="telephone=no" />
+    <script>
+      (function () {
+        try {
+          var isDark = localStorage.getItem('badminton_dark_mode') === 'true';
+          var bg = isDark ? '#12161F' : '#F7F6F2';
+          document.documentElement.style.backgroundColor = bg;
+          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+          if (isDark) document.documentElement.classList.add('dark');
+          var tm = document.querySelector('meta[name="theme-color"]');
+          if (tm) tm.setAttribute('content', bg);
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Icons -->
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
